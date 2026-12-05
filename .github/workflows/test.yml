@@ -1,17 +1,5 @@
 name: CI - Build & Test (JUnit / Mockito)
 
-# Y5: Chạy test tự động mỗi khi có push hoặc pull request vào nhánh main.
-# - pull_request: chỉ chạy nhóm "smoke" (nhanh, kiểm tra nhanh trước khi merge)
-# - push vào main: chạy TOÀN BỘ test tích hợp (trừ nhóm "ui")
-#
-# GHI CHÚ QUAN TRỌNG VỀ PHẠM VI (đọc thêm ở báo cáo Y5):
-# Các test Selenium (@Tag("ui")) KHÔNG chạy trong workflow này, vì chúng cần
-# ứng dụng ThuVien.war đã được DEPLOY LÊN TOMCAT THẬT đang chạy + trình duyệt
-# Chrome điều khiển qua UI thật — việc dựng cả Tomcat + deploy WAR + Chrome
-# headless trong CI là một hạng mục hạ tầng riêng, vượt phạm vi của workflow
-# kiểm thử tự động này. Quyết định này được ghi nhận có chủ đích ở phần Y6 -
-# Review, không phải thiếu sót bị bỏ quên.
-
 on:
   push:
     branches: [ main ]
@@ -28,7 +16,7 @@ jobs:
         image: mcr.microsoft.com/mssql/server:2022-latest
         env:
           ACCEPT_EULA: "Y"
-          MSSQL_SA_PASSWORD: "123456"
+          MSSQL_SA_PASSWORD: "Abc@123456"
         ports:
           - 1433:1433
 
@@ -45,11 +33,11 @@ jobs:
 
       - name: Chờ SQL Server khởi động xong & import schema + dữ liệu mẫu
         run: |
-          CID=$(docker ps --filter "ancestor=mcr.microsoft.com/mssql/server:2022-latest" --format "{{.ID}}")
+          CID=$(docker ps -a --filter "ancestor=mcr.microsoft.com/mssql/server:2022-latest" --format "{{.ID}}")
           echo "SQL Server container id: $CID"
 
           for i in $(seq 1 30); do
-            if docker exec "$CID" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "123456" -C -Q "SELECT 1" > /dev/null 2>&1; then
+            if docker exec "$CID" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "Abc@123456" -C -Q "SELECT 1" > /dev/null 2>&1; then
               echo "SQL Server đã sẵn sàng."
               break
             fi
@@ -58,15 +46,15 @@ jobs:
           done
 
           docker cp db/QuanLyThuVien_final.sql "$CID":/tmp/QuanLyThuVien_final.sql
-          docker exec "$CID" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "123456" -C -i /tmp/QuanLyThuVien_final.sql
+          docker exec "$CID" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "Abc@123456" -C -i /tmp/QuanLyThuVien_final.sql
 
       - name: Chạy test nhóm "smoke" (pull_request - kiểm tra nhanh)
         if: github.event_name == 'pull_request'
-        run: mvn test -Dgroups=smoke -DexcludedGroups=ui
+        run: mvn test -Dgroups=smoke -DexcludedGroups=ui -Djakarta.persistence.jdbc.password=Abc@123456
 
       - name: Chạy toàn bộ test tích hợp, trừ nhóm "ui" (push vào main)
         if: github.event_name != 'pull_request'
-        run: mvn test -DexcludedGroups=ui
+        run: mvn test -DexcludedGroups=ui -Djakarta.persistence.jdbc.password=Abc@123456
 
       - name: Upload báo cáo Surefire (XML/TXT chi tiết từng test)
         if: always()
