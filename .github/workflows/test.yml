@@ -28,7 +28,7 @@ jobs:
         image: mcr.microsoft.com/mssql/server:2022-latest
         env:
           ACCEPT_EULA: "Y"
-          MSSQL_SA_PASSWORD: "huuquan09@"
+          MSSQL_SA_PASSWORD: "123456"
         ports:
           - 1433:1433
 
@@ -49,7 +49,7 @@ jobs:
           echo "SQL Server container id: $CID"
 
           for i in $(seq 1 30); do
-            if docker exec "$CID" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "huuquan09@" -C -Q "SELECT 1" > /dev/null 2>&1; then
+            if docker exec "$CID" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "123456" -C -Q "SELECT 1" > /dev/null 2>&1; then
               echo "SQL Server đã sẵn sàng."
               break
             fi
@@ -58,7 +58,7 @@ jobs:
           done
 
           docker cp db/QuanLyThuVien_final.sql "$CID":/tmp/QuanLyThuVien_final.sql
-          docker exec "$CID" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "huuquan09@" -C -i /tmp/QuanLyThuVien_final.sql
+          docker exec "$CID" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "123456" -C -i /tmp/QuanLyThuVien_final.sql
 
       - name: Chạy test nhóm "smoke" (pull_request - kiểm tra nhanh)
         if: github.event_name == 'pull_request'
